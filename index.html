@@ -126,7 +126,22 @@
   /* ---- roadmap ---- */
   .chart-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 18px 18px 8px; }
   .chart-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  #chart { display: block; overflow: visible; }
+  .scen-chart { display: block; overflow: visible; }
+  .scen-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
+  @media (min-width: 1000px) { .scen-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } }
+  .scen-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 16px 16px 10px; min-width: 0; }
+  .scen-card h3 { font-size: 16px; color: var(--ink-1); }
+  .scen-sub { font-size: 12.5px; color: var(--ink-3); margin: 4px 0 12px; line-height: 1.45; }
+  .scen-stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin-bottom: 10px; }
+  .scen-stats div { background: var(--surface-2, rgba(127,127,127,0.06)); border: 1px solid var(--border); border-radius: 9px; padding: 7px 9px; }
+  .scen-stats span { display: block; font-size: 11px; color: var(--ink-3); }
+  .scen-stats b { font-size: 17px; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+  .scen-stats .hit b { color: var(--good); font-size: 14px; }
+  .scen-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .launch.compact { grid-template-columns: 96px minmax(0,1fr) auto; padding: 8px 11px; font-size: 13px; }
+  .launch.compact .n .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .sub-h { font-size: 15px; color: var(--ink-1); margin: 22px 0 0; }
+  @media (max-width: 640px) { .scen-stats { grid-template-columns: repeat(2, minmax(0,1fr)); } .launch.compact { grid-template-columns: 1fr auto; } .launch.compact .date { grid-column: 1 / -1; } }
   .chart-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 8px 6px 10px; font-size: 12.5px; color: var(--ink-2); }
   .tooltip {
     position: fixed; pointer-events: none; z-index: 10; display: none;
@@ -208,25 +223,22 @@
   <div class="fleet" id="fleet"></div>
 
   <h2>Launch Roadmap → 45 Satellites</h2>
-  <div class="sub">One bar per launch: color = provider, height = BB2 satellites carried, <b>Σ = running total in orbit</b>. ~45 satellites is where continuous commercial coverage can begin. Launches right of the divider are a <b>hypothetical</b> schedule (one more Falcon 9 in late December 2026, then one every ~6 weeks; New Glenn taking AST payloads from Q2 2027, ramping 4 → 6 → 8 sats per AST management) crossing 45 in the last week of Q3 2027.</div>
-  <div class="chart-card">
-    <div class="chart-scroll"><svg id="chart"></svg></div>
-    <div class="chart-legend">
-      <span><i class="dot" style="background:var(--spacex)"></i>SpaceX Falcon 9 <b style="color:var(--ink-3);font-weight:400">(3 × BB2 per launch)</b></span>
-      <span><i class="dot" style="background:var(--blue-origin)"></i>Blue Origin New Glenn <b style="color:var(--ink-3);font-weight:400">(ramp: 4 → 6 → 8 × BB2 per AST · grounded, AST payloads from Q2 ’27)</b></span>
-      <span><i class="dot" style="background:var(--isro)"></i>ISRO LVM3 <b style="color:var(--ink-3);font-weight:400">(flew BB6 — no future launches assumed)</b></span>
-      <span style="color:var(--critical)">✕ launch failure</span>
-      <span style="color:var(--ink-3)">solid bar: flown/booked · outlined bar: hypothetical</span>
-    </div>
+  <div class="sub">Two schedules side by side, both starting from the 12 BlueBirds in orbit today. One bar per launch: color = provider, height = satellites carried, <b>Σ = running total in orbit</b>. ~45 satellites is where continuous commercial coverage can begin. Solid bars are booked on a launch manifest; outlined bars are projected.</div>
+  <div class="scen-grid" id="scenarios"></div>
+  <div class="chart-legend">
+    <span><i class="dot" style="background:var(--spacex)"></i>SpaceX Falcon 9 <b style="color:var(--ink-3);font-weight:400">(3 BB2 per launch)</b></span>
+    <span><i class="dot" style="background:var(--blue-origin)"></i>Blue Origin New Glenn <b style="color:var(--ink-3);font-weight:400">(3 on BB17–19, then 6, then 8)</b></span>
+    <span><i class="dot" style="background:var(--ink-3)"></i>Rocket not named <b style="color:var(--ink-3);font-weight:400">(AST's DPAS-rated launches)</b></span>
   </div>
+  <h3 class="sub-h">Flown so far</h3>
   <div class="timeline" id="timeline"></div>
 
   <h2>Launch Providers</h2>
   <div class="provs" id="provs"></div>
 
   <footer>
-    <p><b>Data:</b> orbital elements from CelesTrak (fetched <span id="fetchedAt">—</span>). Refresh with <code>./update-tles.sh</code> then reload this page. Fleet status &amp; schedule as of October 28, 2026 — all 12 on-orbit BlueBirds unfolded (BB11 confirmed Sep 30 after a 56-day phasing campaign); BlueBirds 14–16 at Cape Canaveral since Oct 9 and booked on Falcon 9 (SLC-40), date TBA — SpaceX has a ~6-week gap in Florida Falcon 9 launches after Oct 20 while crews prepare the first KSC Starship launch, so the roadmap models it as the only remaining 2026 launch, at end of December; AST targets initial, intermittent U.S. coverage before year-end 2026.</p>
-    <p style="margin-top:6px"><b>Note:</b> launches marked “Projected” are a hypothetical model (not company guidance) pacing the constellation to 45 satellites by Q3 2027. It leans on Falcon 9 cadence, hopes New Glenn is back online in 1H 2027 with management's stated capacity ramp (4 BB2 on the first mission, 6 on the second, 8 thereafter), and assumes no further ISRO missions (one flown, none booked). This dashboard is an independent tracking tool, not investment advice.</p>
+    <p><b>Data:</b> orbital elements from CelesTrak (fetched <span id="fetchedAt">—</span>). Refresh with <code>./update-tles.sh</code> then reload this page. Fleet status &amp; schedule as of December 21, 2026 — all 12 on-orbit BlueBirds unfolded; BlueBirds 14–16 at Cape Canaveral since Oct 9, booked on Falcon 9 and awaiting SpaceX's date (a Dec 30 trade-press report is unconfirmed); BB17 shipped to the Cape Nov 30 for New Glenn, with BB18–19 complete and following; New Glenn returns with Raven-1, targeted January 2027.</p>
+    <p style="margin-top:6px"><b>Note:</b> the left roadmap is AST's own Nov 9, 2026 guidance, with launches AST hasn't named filled in to meet its ~45-by-mid-2027 target. The right roadmap is our estimate, not company guidance. This dashboard is an independent tracking tool, not investment advice.</p>
   </footer>
 </div>
 
@@ -243,7 +255,7 @@ const PROVIDERS = {
   spacex: { name: "SpaceX", vehicle: "Falcon 9",  cssVar: "--spacex",      capacity: "3 × Block 2 BlueBirds", status: "active",
             detail: "Workhorse of the manifest. Flew Block 1 (5 sats, one launch) and now Block 2 in batches of three." },
   blue:   { name: "Blue Origin", vehicle: "New Glenn", cssVar: "--blue-origin", capacity: "Up to 8 × Block 2 BlueBirds", status: "grounded",
-            detail: "Contracted for the bulk of the 45-sat build-out. Grounded since the May 28, 2026 pad explosion (BE-4 oxygen valve — vehicle lost, LC-36 damaged); BB7 was lost on NG-3 in April 2026. Return to flight slipped to January 2027 per CEO Dave Limp's Nov 2026 internal memo (first flight expected to carry Blue Origin's own Blue Ring). AST management guides a capacity ramp — 4 BB2 on the first mission, 6 on the second, 8-packs only after that. The roadmap assumes New Glenn starts taking AST payloads in Q2 2027 (first mission modeled mid-May), with later missions about every 9–10 weeks." },
+            detail: "Contracted for the bulk of the 45-sat build-out. Grounded since the May 28, 2026 pad explosion (BE-4 oxygen valve — vehicle lost, LC-36 damaged); BB7 was lost on NG-3 in April 2026. Return to flight slipped to January 2027 per CEO Dave Limp's Nov 2026 internal memo, flying Blue Origin's own Raven-1 (formerly Blue Ring). The second stage passed its first hotfire at NASA Stennis on Dec 4, 2026. BB17–19 are booked as the next New Glenn mission after Raven-1; AST guides early Q1 2027. The roadmap shows AST's plan and a realistic schedule side by side." },
   isro:   { name: "ISRO", vehicle: "LVM3 (GSLV Mk III)", cssVar: "--isro", capacity: "1 × Block 2 BlueBird", status: "flown",
             detail: "Launched BlueBird 6 — the first Block 2 — on LVM3-M6 in December 2025. No further AST missions announced, so the roadmap assumes none. AST is exploring ways to expand launch capacity beyond the current providers." },
 };
@@ -270,25 +282,51 @@ const FLEET = [
 ];
 
 // type: complete | failed | booked | projected     count = operational sats added
-// prototype launches appear in the launch list but not on the roadmap chart
-const LAUNCHES = [
+// prototype launches appear in the launch list but not on the roadmap charts
+const HISTORY = [
   { date:"2022-09-10", label:"BlueWalker 3",     prototype:true, provider:"spacex", vehicle:"Falcon 9",       count:0, type:"complete",  note:"Prototype — proved the unfolding-array design. Not counted toward 45." },
   { date:"2024-09-12", label:"BlueBirds 1–5",    provider:"spacex", vehicle:"Falcon 9",       count:5, type:"complete",  note:"Block 1 (693 ft² arrays). All five unfolded fall 2024." },
   { date:"2025-12-23", label:"BlueBird 6",       provider:"isro",   vehicle:"LVM3-M6",        count:1, type:"complete",  note:"First Block 2 (2,400 ft² array). Unfolded Feb 10, 2026." },
   { date:"2026-04-19", label:"BlueBird 7",       provider:"blue",   vehicle:"New Glenn NG-3", count:0, type:"failed",    note:"Lost — New Glenn second-stage underperformance." },
   { date:"2026-06-17", label:"BlueBirds 8–10",   provider:"spacex", vehicle:"Falcon 9",       count:3, type:"complete",  note:"All three unfolded by Jul 20, 2026." },
   { date:"2026-08-05", label:"BlueBirds 11–13",  provider:"spacex", vehicle:"Falcon 9",       count:3, type:"complete",  note:"BB12/13 unfolded Aug 27; BB11 unfolded Sep 30 after a 56-day phasing campaign." },
-  { date:"2026-12-28", label:"BlueBirds 14–16",  provider:"spacex", vehicle:"Falcon 9",       count:3, type:"booked",    note:"At the Cape since Oct 9, date TBA. Modeled end of Dec, after SpaceX's ~6-week Florida Falcon 9 gap." },
-  { date:"2027-02-10", label:"BlueBirds 17–19",  provider:"spacex", vehicle:"Falcon 9",       count:3, type:"projected", note:"~6 weeks after the previous Falcon 9." },
-  { date:"2027-03-25", label:"BlueBirds 20–22",  provider:"spacex", vehicle:"Falcon 9",       count:3, type:"projected", note:"~6 weeks after the previous Falcon 9." },
-  { date:"2027-05-08", label:"BlueBirds 23–25",  provider:"spacex", vehicle:"Falcon 9",       count:3, type:"projected", note:"~6 weeks after the previous Falcon 9." },
-  { date:"2027-05-15", label:"BlueBirds 26–29",  provider:"blue",   vehicle:"New Glenn",      count:4, type:"projected", note:"First AST New Glenn mission (Q2 2027). 4 sats per management's ramp." },
-  { date:"2027-06-22", label:"BlueBirds 30–32",  provider:"spacex", vehicle:"Falcon 9",       count:3, type:"projected", note:"~6 weeks after the previous Falcon 9." },
-  { date:"2027-07-20", label:"BlueBirds 33–38",  provider:"blue",   vehicle:"New Glenn",      count:6, type:"projected", note:"Second New Glenn. 6 sats per management's ramp." },
-  { date:"2027-08-05", label:"BlueBirds 39–41",  provider:"spacex", vehicle:"Falcon 9",       count:3, type:"projected", note:"~6 weeks after the previous Falcon 9." },
-  { date:"2027-09-18", label:"BlueBirds 42–44",  provider:"spacex", vehicle:"Falcon 9",       count:3, type:"projected", note:"~6 weeks after the previous Falcon 9." },
-  { date:"2027-09-25", label:"BlueBirds 45–52",  provider:"blue",   vehicle:"New Glenn",      count:8, type:"projected", note:"First full 8-pack. Crosses 45 (coverage gate) and reaches 51." },
 ];
+
+// Two schedules from today's 12 satellites. provider "tba" = launches AST calls DPAS-rated without naming the rocket.
+const SCENARIOS = {
+  company: {
+    title: "AST's plan",
+    sub: "AST's Nov 9, 2026 guidance: BB14–16 on SpaceX, BB17–19 on Blue Origin in early Q1, BB20–25 on DPAS-rated launches in Q1, ~45 by mid-2027. AST hasn't said which launches carry BB26 onward; those bars are filled in to meet its mid-2027 target.",
+    launches: [
+      { date:"2026-12-30", label:"BlueBirds 14–16", provider:"spacex", vehicle:"Falcon 9",  count:3, type:"booked",    note:"At the Cape since Oct 9, awaiting SpaceX's date. Dec 30 is a trade-press report, not confirmed." },
+      { date:"2027-02-15", label:"BlueBirds 17–19", provider:"blue",   vehicle:"New Glenn", count:3, type:"booked",    note:"AST: Blue Origin launch \"expected in early Q1 2027\". BB17 shipped Nov 30." },
+      { date:"2027-03-01", label:"BlueBirds 20–22", provider:"tba",    vehicle:"DPAS-rated", count:3, type:"projected", note:"AST: BB20–25 on \"DPAS-rated dual-use launches during Q1 2027\". Rocket not named." },
+      { date:"2027-03-25", label:"BlueBirds 23–25", provider:"tba",    vehicle:"DPAS-rated", count:3, type:"projected", note:"Second half of the BB20–25 batch." },
+      { date:"2027-04-20", label:"BlueBirds 26–31", provider:"blue",   vehicle:"New Glenn", count:6, type:"projected", note:"Filled in to meet AST's ~45 by mid-2027. AST hasn't named this launch." },
+      { date:"2027-05-10", label:"BlueBirds 32–34", provider:"spacex", vehicle:"Falcon 9",  count:3, type:"projected", note:"Filled in to meet AST's mid-2027 target." },
+      { date:"2027-05-30", label:"BlueBirds 35–37", provider:"spacex", vehicle:"Falcon 9",  count:3, type:"projected", note:"Filled in to meet AST's mid-2027 target." },
+      { date:"2027-06-15", label:"BlueBirds 38–45", provider:"blue",   vehicle:"New Glenn", count:8, type:"projected", note:"Filled in to meet AST's mid-2027 target." },
+      { date:"2027-06-30", label:"BlueBirds 46–48", provider:"spacex", vehicle:"Falcon 9",  count:3, type:"projected", note:"Crosses 45 at the end of June 2027." },
+    ],
+  },
+  realistic: {
+    title: "Realistic",
+    sub: "Our estimate: BB14–16 in late January, New Glenn back with Raven-1 in Jan–Feb and flying AST about every 10–13 weeks after that, AST's DPAS launches slipping about a quarter, Falcon 9 every ~6–8 weeks. 45 lands in December 2027 with no slack.",
+    launches: [
+      { date:"2027-01-25", label:"BlueBirds 14–16", provider:"spacex", vehicle:"Falcon 9",  count:3, type:"booked",    note:"Dec 30 unconfirmed; SpaceX's own site showed no Florida BlueBird flight through Dec 30." },
+      { date:"2027-04-01", label:"BlueBirds 17–19", provider:"blue",   vehicle:"New Glenn", count:3, type:"booked",    note:"Second New Glenn flight after Raven-1 (Jan–Feb), about 8–10 weeks later." },
+      { date:"2027-05-01", label:"BlueBirds 20–22", provider:"tba",    vehicle:"DPAS-rated", count:3, type:"projected", note:"AST's Q1 DPAS launches, slipped about a quarter." },
+      { date:"2027-06-15", label:"BlueBirds 23–25", provider:"tba",    vehicle:"DPAS-rated", count:3, type:"projected", note:"Second DPAS launch." },
+      { date:"2027-07-01", label:"BlueBirds 26–31", provider:"blue",   vehicle:"New Glenn", count:6, type:"projected", note:"Second AST New Glenn, ~13 weeks after the first. 6 sats per management's ramp." },
+      { date:"2027-08-15", label:"BlueBirds 32–34", provider:"spacex", vehicle:"Falcon 9",  count:3, type:"projected", note:"Falcon 9." },
+      { date:"2027-09-20", label:"BlueBirds 35–42", provider:"blue",   vehicle:"New Glenn", count:8, type:"projected", note:"First full 8-pack." },
+      { date:"2027-10-25", label:"BlueBirds 43–45", provider:"spacex", vehicle:"Falcon 9",  count:3, type:"projected", note:"Falcon 9." },
+      { date:"2027-12-01", label:"BlueBirds 46–53", provider:"blue",   vehicle:"New Glenn", count:8, type:"projected", note:"Crosses 45 in early December 2027. Any slip pushes it into 2028." },
+    ],
+  },
+};
+const LAUNCHES = HISTORY.concat(SCENARIOS.realistic.launches);
+const provLabel = L => L.provider==="tba" ? "Provider not named" : PROVIDERS[L.provider].name;
 const TARGET = 45;
 const NOW = () => new Date();
 
@@ -362,7 +400,7 @@ $("tiles").innerHTML = `
   <div class="tile"><div class="k">Fully unfolded</div><div class="v" style="color:var(--good)">${unfolded}</div><div class="s">arrays deployed &amp; operating</div></div>
   <div class="tile"><div class="k">Deployed · unfolding pending</div><div class="v" style="color:var(${checkout?"--warning":"--good"})">${checkout}</div><div class="s">${checkout ? "in orbital checkout" : "entire fleet unfolded ✓"}</div></div>
   <div class="tile"><div class="k">Lost</div><div class="v" style="color:var(--critical)">${lost}</div><div class="s">BB7 · New Glenn stage-2 anomaly</div></div>
-  <div class="tile"><div class="k">Next launch (booked)</div><div class="v" style="font-size:19px;padding-top:6px">BB 14–16</div><div class="s">at the Cape, on the F9 manifest · date TBA (modeled late Dec, after Florida F9 gap)</div></div>
+  <div class="tile"><div class="k">Next launch (booked)</div><div class="v" style="font-size:19px;padding-top:6px">BB 14–16</div><div class="s">at the Cape, on the F9 manifest · awaiting SpaceX date · Dec 30 reported, not confirmed</div></div>
   <div class="tile"><div class="k">Progress to 45 sats</div><div class="v">${Math.round(opCount/TARGET*100)}%</div>
     <div class="meter"><div style="width:${opCount/TARGET*100}%"></div></div><div class="s">${opCount} / ${TARGET} — commercial coverage gate</div></div>`;
 
@@ -558,125 +596,131 @@ $("fleet").innerHTML = FLEET.map(s => {
   </div>`;
 }).join("");
 
-/* ================= ROADMAP CHART ================= */
+/* ================= ROADMAP CHARTS ================= */
 
-function buildChart() {
-  const svg = $("chart");
-  // never narrower than 720px — on phones the card scrolls sideways instead of squeezing labels
-  const W = Math.max(svg.parentElement.clientWidth || 1100, 720), H = 330;
-  const M = { l: 46, r: 14, t: 44, b: 86 };
+const PROV_COLOR = { spacex:"var(--spacex)", blue:"var(--blue-origin)", isro:"var(--isro)", tba:"var(--ink-3)" };
+const fmtMon = d => { const dt = new Date(d+"T12:00:00Z"); return dt.toLocaleString("en-US",{month:"short", timeZone:"UTC"}) + " ’" + String(dt.getUTCFullYear()).slice(2); };
+const fmtDay = d => new Date(d+"T12:00:00Z").toLocaleString("en-US",{month:"short", day:"numeric", year:"numeric", timeZone:"UTC"});
+const START = HISTORY.reduce((a,L) => a + L.count, 0);
+
+function buildChart(svg, launches, startCum) {
+  // never narrower than 520px — on phones the card scrolls sideways instead of squeezing labels
+  const W = Math.max(svg.parentElement.clientWidth || 600, 480), H = 300;
+  const M = { l: 66, r: 12, t: 40, b: 74 };
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("width", W);
   svg.setAttribute("height", H);
 
-  // one slot per launch, evenly spaced
-  const CL = LAUNCHES.filter(L => !L.prototype);
-  const n = CL.length;
+  const n = launches.length;
   const slotW = (W-M.l-M.r)/n;
-  const barW = Math.min(34, slotW*0.55);
+  const barW = Math.min(30, slotW*0.55);
   const Xc = i => M.l + slotW*(i+0.5);
   const maxV = 8;
   const Y = v => H-M.b - v/maxV*(H-M.t-M.b);
 
-  const provColor = { spacex:"var(--spacex)", blue:"var(--blue-origin)", isro:"var(--isro)" };
-  const fmt = d => { const dt = new Date(d); return dt.toLocaleString("en-US",{month:"short"}) + " ’" + String(dt.getFullYear()).slice(2); };
-
   let g = "";
-  // y grid: satellites carried per launch
   for (let v=0; v<=maxV; v+=2) {
     g += `<line x1="${M.l}" y1="${Y(v)}" x2="${W-M.r}" y2="${Y(v)}" stroke="var(--grid)" stroke-width="1"/>
           <text x="${M.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--ink-3)" style="font-variant-numeric:tabular-nums">${v}</text>`;
   }
-  g += `<text x="${M.l-24}" y="${M.t-14}" font-size="10.5" fill="var(--ink-3)">Satellites per launch</text>
+  g += `<text x="${M.l-30}" y="${M.t-16}" font-size="10.5" fill="var(--ink-3)">Satellites per launch · starts from ${startCum} in orbit</text>
         <line x1="${M.l}" y1="${H-M.b}" x2="${W-M.r}" y2="${H-M.b}" stroke="var(--baseline)" stroke-width="1"/>`;
 
-  let cum = 0, dividerDrawn = false;
-  CL.forEach((L, i) => {
-    cum += L.count;
-    const x = Xc(i), v = L.count || 1;   // failed launch: show the 1 sat it carried, struck out
-    const yTop = Y(L.type==="failed" ? 1 : L.count);
-    const c = provColor[L.provider];
-
-    // divider before first hypothetical launch
-    if (!dividerDrawn && L.type==="projected") {
-      const dx = x - slotW/2;
-      g += `<line x1="${dx}" y1="${M.t-4}" x2="${dx}" y2="${H-M.b}" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="3 4"/>
-            <text x="${dx-6}" y="${M.t-8}" text-anchor="end" font-size="10.5" font-weight="600" fill="var(--ink-2)">flown / booked ⟵</text>
-            <text x="${dx+6}" y="${M.t-8}" font-size="10.5" font-weight="600" fill="var(--ink-3)">⟶ hypothetical</text>`;
-      dividerDrawn = true;
-    }
-
-    const barTall = (H-M.b-yTop) >= 18;
-    if (L.type==="failed") {
-      const midY = (yTop+H-M.b)/2;
-      g += `<g class="mk" data-i="${i}" style="cursor:pointer">
-              <rect x="${x-barW/2}" y="${yTop}" width="${barW}" height="${H-M.b-yTop}" rx="4"
-                fill="none" stroke="var(--critical)" stroke-width="1.6" stroke-dasharray="3 3"/>
-              <path d="M ${x-5} ${midY-5} L ${x+5} ${midY+5} M ${x-5} ${midY+5} L ${x+5} ${midY-5}" stroke="var(--critical)" stroke-width="2.4"/>
-              <rect x="${x-slotW/2}" y="${M.t}" width="${slotW}" height="${H-M.t-M.b}" fill="transparent"/></g>`;
-    } else {
-      const hollow = L.type==="projected";
-      g += `<g class="mk" data-i="${i}" style="cursor:pointer">
-              <rect x="${x-barW/2}" y="${yTop}" width="${barW}" height="${Math.max(2, H-M.b-yTop)}" rx="4"
-                fill="${hollow ? "color-mix(in srgb, "+c+" 22%, transparent)" : c}"
-                stroke="${c}" stroke-width="${hollow?1.6:0}" ${hollow?'stroke-dasharray="4 3"':''}/>
-              <rect x="${x-slotW/2}" y="${M.t}" width="${slotW}" height="${H-M.t-M.b}" fill="transparent"/></g>`;
-      // sats carried inside the bar; one running total above it
-      if (L.count) {
-        if (barTall) g += `<text x="${x}" y="${yTop+14}" text-anchor="middle" font-size="11" font-weight="700"
-              fill="${hollow ? "var(--ink-1)" : "var(--surface-1)"}" style="font-variant-numeric:tabular-nums">${L.count}</text>`;
-        g += `<text x="${x}" y="${yTop-7}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink-2)" style="font-variant-numeric:tabular-nums">Σ${cum}</text>`;
-      }
-    }
-    // x label: one rotated line — "Mon ’YY · BB n–m"
-    const tag = L.type==="failed" ? "BB 7 ✕"
-      : L.label.replace("BlueBirds ","BB ").replace("BlueBird ","BB ").replace("BlueWalker 3","BW3").split("·")[0].split("(")[0].trim();
-    g += `<text x="${x+3}" y="${H-M.b+14}" text-anchor="end" font-size="10.5"
-            fill="${L.type==="failed" ? "var(--critical)" : "var(--ink-3)"}"
-            transform="rotate(-38 ${x+3} ${H-M.b+14})">${fmt(L.date)} · ${tag}</text>`;
-    if (cum >= TARGET && L.count && L.type!=="failed" && !g.includes("goal-flag")) {
-      g += `<text id="goal-flag" x="${Math.min(W-M.r, x+barW/2)}" y="16" text-anchor="end" font-size="10.5" font-weight="700" fill="var(--good)">45 reached ✓ coverage gate ↓</text>`;
+  let cum = startCum, flagged = false;
+  const cums = [];
+  launches.forEach((L, i) => {
+    cum += L.count; cums.push(cum);
+    const x = Xc(i), yTop = Y(L.count), c = PROV_COLOR[L.provider];
+    const hollow = L.type==="projected";
+    g += `<g class="mk" data-i="${i}" style="cursor:pointer">
+            <rect x="${x-barW/2}" y="${yTop}" width="${barW}" height="${Math.max(2, H-M.b-yTop)}" rx="4"
+              fill="${hollow ? "color-mix(in srgb, "+c+" 22%, transparent)" : c}"
+              stroke="${c}" stroke-width="${hollow?1.6:0}" ${hollow?'stroke-dasharray="4 3"':''}/>
+            <rect x="${x-slotW/2}" y="${M.t}" width="${slotW}" height="${H-M.t-M.b}" fill="transparent"/></g>`;
+    if (H-M.b-yTop >= 18) g += `<text x="${x}" y="${yTop+14}" text-anchor="middle" font-size="11" font-weight="700"
+            fill="${hollow ? "var(--ink-1)" : "var(--surface-1)"}" style="font-variant-numeric:tabular-nums">${L.count}</text>`;
+    const hit = !flagged && cum >= TARGET;
+    g += `<text x="${x}" y="${yTop-7}" text-anchor="middle" font-size="10.5" font-weight="${hit?700:600}" fill="${hit?"var(--good)":"var(--ink-2)"}" style="font-variant-numeric:tabular-nums">Σ${cum}</text>`;
+    const tag = L.label.replace("BlueBirds ","BB ").replace("BlueBird ","BB ");
+    g += `<text x="${x+3}" y="${H-M.b+14}" text-anchor="end" font-size="10.5" fill="var(--ink-3)"
+            transform="rotate(-38 ${x+3} ${H-M.b+14})">${fmtMon(L.date)} · ${tag}</text>`;
+    if (hit) {
+      g += `<text x="${Math.min(W-M.r, x+barW/2)}" y="14" text-anchor="end" font-size="10.5" font-weight="700" fill="var(--good)">45 reached ✓ ↓</text>`;
+      flagged = true;
     }
   });
-
   svg.innerHTML = g;
 
-  // tooltips
   const tip = $("tooltip");
-  const typeName = { complete:"Complete", failed:"Failure", booked:"Booked", projected:"Hypothetical" };
-  const cums = []; CL.reduce((a,L) => { const s = a + L.count; cums.push(s); return s; }, 0);
+  const typeName = { booked:"Booked", projected:"Projected" };
   svg.querySelectorAll(".mk").forEach(m => {
-    const i = +m.dataset.i, L = CL[i], p = { v: cums[i] };
+    const i = +m.dataset.i, L = launches[i];
     m.addEventListener("mousemove", ev => {
       tip.style.display = "block";
       tip.style.left = Math.min(ev.clientX+14, window.innerWidth-280)+"px";
       tip.style.top  = (ev.clientY+14)+"px";
-      tip.innerHTML = `<b>${L.label}</b>${L.date} · ${PROVIDERS[L.provider].name} ${L.vehicle}<br>
-        ${typeName[L.type]}${L.count?` · +${L.count} sats → <b style="display:inline">${p.v} in orbit</b>`:""}<br>
+      tip.innerHTML = `<b>${L.label}</b>${fmtDay(L.date)} · ${provLabel(L)} · ${L.vehicle}<br>
+        ${typeName[L.type]} · +${L.count} sats → <b style="display:inline">${cums[i]} in orbit</b><br>
         <span style="color:var(--ink-3)">${L.note||""}</span>`;
     });
     m.addEventListener("mouseleave", () => tip.style.display = "none");
   });
 }
-buildChart();
-window.addEventListener("resize", buildChart);
 
-/* ================= TIMELINE ================= */
+function totalBy(launches, date) {
+  return START + launches.filter(L => L.date <= date).reduce((a,L) => a + L.count, 0);
+}
+function crossDate(launches) {
+  let cum = START;
+  for (const L of launches) { cum += L.count; if (cum >= TARGET) return L.date; }
+  return null;
+}
+
+$("scenarios").innerHTML = Object.entries(SCENARIOS).map(([k, sc]) => {
+  const hit = crossDate(sc.launches);
+  const typeName = { booked:"Booked", projected:"Projected" };
+  let cum = START;
+  const rows = sc.launches.map(L => {
+    cum += L.count;
+    return `<div class="launch compact ${L.type==="projected"?"projected":""}">
+      <div class="date">${fmtDay(L.date)}</div>
+      <div class="what"><b>${L.label}</b> <span class="lb ${L.type}">${typeName[L.type]}</span>
+        <div class="n"><i class="dot" style="background:${PROV_COLOR[L.provider]}"></i>${provLabel(L)} · ${L.vehicle}. ${L.note||""}</div></div>
+      <div class="cum">+${L.count} → <b>${cum}</b></div>
+    </div>`;
+  }).join("");
+  return `<div class="scen-card" data-k="${k}">
+    <h3>${sc.title}</h3>
+    <div class="scen-sub">${sc.sub}</div>
+    <div class="scen-stats">
+      <div><span>End of Q1 2027</span><b>${totalBy(sc.launches,"2027-03-31")}</b></div>
+      <div><span>Mid-2027</span><b>${totalBy(sc.launches,"2027-06-30")}</b></div>
+      <div><span>End of 2027</span><b>${totalBy(sc.launches,"2027-12-31")}</b></div>
+      <div class="hit"><span>45 reached</span><b>${hit ? fmtDay(hit) : "after 2027"}</b></div>
+    </div>
+    <div class="chart-scroll"><svg class="scen-chart"></svg></div>
+    <div class="scen-list">${rows}</div>
+  </div>`;
+}).join("");
+
+function buildCharts() {
+  document.querySelectorAll(".scen-card").forEach(card =>
+    buildChart(card.querySelector("svg"), SCENARIOS[card.dataset.k].launches, START));
+}
+buildCharts();
+window.addEventListener("resize", buildCharts);
+
+/* ================= FLOWN SO FAR ================= */
 
 {
-  const provColor = { spacex:"var(--spacex)", blue:"var(--blue-origin)", isro:"var(--isro)" };
-  const typeName = { complete:"Complete", failed:"Failed", booked:"Booked", projected:"Projected" };
-  let cum = 0, html = "", divided = false;
-  for (const L of LAUNCHES) {
+  const typeName = { complete:"Complete", failed:"Failed" };
+  let cum = 0, html = "";
+  for (const L of HISTORY) {
     cum += L.count;
-    if (!divided && L.type==="projected") {
-      html += `<div class="divider-row">Hypothetical schedule below — not company guidance</div>`;
-      divided = true;
-    }
-    html += `<div class="launch ${L.type==="projected"?"projected":""}">
+    html += `<div class="launch">
       <div class="date">${L.date}</div>
       <div class="what"><b>${L.label}</b> <span class="lb ${L.type}">${typeName[L.type]}</span><div class="n">${L.note||""}</div></div>
-      <div class="prov"><i style="background:${provColor[L.provider]}"></i>${PROVIDERS[L.provider].name} · ${L.vehicle}</div>
+      <div class="prov"><i style="background:${PROV_COLOR[L.provider]}"></i>${PROVIDERS[L.provider].name} · ${L.vehicle}</div>
       <div class="cum">${L.prototype ? `<span style="font-size:11px">prototype</span>`
         : L.type==="failed" ? `<b style="color:var(--critical)">lost</b>`
         : `+${L.count} → <b>${cum}</b><br><span style="font-size:11px">in orbit</span>`}</div>
